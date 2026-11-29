@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -19,6 +20,7 @@ import { ChatPanel } from "./components/ChatPanel";
 import { CodeViewer } from "./components/CodeViewer";
 import { FileTree } from "./components/FileTree";
 import { LandingPage } from "./components/LandingPage";
+import ReactGA from "react-ga4";
 import {
   ArchitectureData,
   ChatMessageItem,
@@ -29,7 +31,14 @@ import {
   SearchResultItem,
   TreeNode,
 } from "./types";
-
+const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
+if (measurementId && typeof window !== "undefined" && !window.location.pathname.startsWith("/share")) {
+  ReactGA.initialize(measurementId);
+  ReactGA.send({
+    hitType: "pageview",
+    page: window.location.pathname,
+  });
+}
 const INGEST_STEPS = [
   { key: "cloning", label: "Cloning" },
   { key: "parsing", label: "Parsing" },
@@ -324,10 +333,10 @@ export default function App() {
     const urlMatch = /^https:\/\/github\.com\/([^/]+)\/([^/?#]+?)(?:\.git)?\/?$/i.exec(trimmed);
     const alreadySaved = urlMatch
       ? recentWorkspaces.find(
-          (w) =>
-            w.owner.toLowerCase() === urlMatch[1].toLowerCase() &&
-            w.name.toLowerCase() === urlMatch[2].toLowerCase()
-        )
+        (w) =>
+          w.owner.toLowerCase() === urlMatch[1].toLowerCase() &&
+          w.name.toLowerCase() === urlMatch[2].toLowerCase()
+      )
       : undefined;
     if (alreadySaved) {
       switchToWorkspace(alreadySaved);
@@ -652,11 +661,10 @@ export default function App() {
             }}
             aria-label="Toggle AI Mentor Chat"
             title={showChatPanel ? "Collapse AI Chat" : "Open AI Chat"}
-            className={`p-1.5 rounded-lg border transition-colors ${
-              showChatPanel
+            className={`p-1.5 rounded-lg border transition-colors ${showChatPanel
                 ? "border-accent/40 bg-accent-soft text-accent"
                 : "border-border text-text-muted hover:text-text hover:bg-surface-alt"
-            }`}
+              }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
           </button>
@@ -691,11 +699,10 @@ export default function App() {
             }}
             aria-label="Toggle Explorer"
             title={showLeftSidebar && sidebarTab === "explorer" ? "Collapse Explorer" : "Explorer"}
-            className={`p-2.5 rounded-xl transition-colors ${
-              showLeftSidebar && sidebarTab === "explorer"
+            className={`p-2.5 rounded-xl transition-colors ${showLeftSidebar && sidebarTab === "explorer"
                 ? "bg-accent-soft text-accent"
                 : "text-text-muted hover:text-text hover:bg-surface-alt"
-            }`}
+              }`}
           >
             <Files className="w-4 h-4" />
           </button>
@@ -712,11 +719,10 @@ export default function App() {
             }}
             aria-label="Toggle Code Search"
             title={showLeftSidebar && sidebarTab === "search" ? "Collapse Search" : "Search"}
-            className={`p-2.5 rounded-xl transition-colors ${
-              showLeftSidebar && sidebarTab === "search"
+            className={`p-2.5 rounded-xl transition-colors ${showLeftSidebar && sidebarTab === "search"
                 ? "bg-accent-soft text-accent"
                 : "text-text-muted hover:text-text hover:bg-surface-alt"
-            }`}
+              }`}
           >
             <Search className="w-4 h-4" />
           </button>
@@ -747,11 +753,10 @@ export default function App() {
                     aria-label={`Switch to ${w.owner}/${w.name}`}
                     className={`w-9 h-9 rounded-xl font-serif text-xs font-semibold flex items-center justify-center transition-all duration-150 ${getRailColor(
                       w.repoId
-                    )} ${
-                      isActive
+                    )} ${isActive
                         ? "ring-2 ring-accent ring-offset-2 ring-offset-bg scale-105"
                         : "opacity-75 hover:opacity-100 hover:scale-105"
-                    }`}
+                      }`}
                   >
                     {getRepoMonogram(w.name)}
                   </button>
@@ -790,65 +795,64 @@ export default function App() {
           <>
             <section
               style={{ width: leftWidth }}
-              className={`${
-                mobilePane === "explorer" ? "flex w-full lg:w-auto" : "hidden lg:flex"
-              } flex-col border-r border-border bg-surface shrink-0 min-h-0`}
+              className={`${mobilePane === "explorer" ? "flex w-full lg:w-auto" : "hidden lg:flex"
+                } flex-col border-r border-border bg-surface shrink-0 min-h-0`}
             >
-          {sidebarTab === "explorer" ? (
-            <FileTree
-              tree={tree}
-              selectedPath={activeFilePath}
-              onSelectFile={(path) => openFile(path)}
-            />
-          ) : (
-            <div className="flex flex-col h-full">
-              <form onSubmit={handleCodeSearch} className="p-3 border-b border-border flex gap-1.5">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Hybrid RAG search..."
-                  aria-label="Search repository symbols and code"
-                  className="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-surface-alt border border-border focus:outline-none focus:ring-2 focus:ring-accent/40"
+              {sidebarTab === "explorer" ? (
+                <FileTree
+                  tree={tree}
+                  selectedPath={activeFilePath}
+                  onSelectFile={(path) => openFile(path)}
                 />
-                <button
-                  type="submit"
-                  disabled={isSearching}
-                  className="px-2.5 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:bg-accent-hover disabled:opacity-50"
-                >
-                  Go
-                </button>
-              </form>
-              <div className="flex-1 overflow-y-auto divide-y divide-border/60">
-                {searchResults.map((res, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() =>
-                      openFile(res.file_path, {
-                        file: res.file_path,
-                        start_line: res.start_line,
-                        end_line: res.end_line,
-                      })
-                    }
-                    className="w-full text-left p-3 hover:bg-surface-alt transition-colors"
-                  >
-                    <div className="text-xs font-mono font-medium text-accent truncate">
-                      {res.file_path}:{res.start_line}-{res.end_line}
-                    </div>
-                    <div className="text-[11px] text-text-muted mt-0.5 truncate">
-                      {res.symbol_name}
-                    </div>
-                  </button>
-                ))}
-                {searchResults.length === 0 && !isSearching && (
-                  <div className="p-6 text-xs text-text-muted text-center">
-                    Search functions, classes, or concepts across the repo.
+              ) : (
+                <div className="flex flex-col h-full">
+                  <form onSubmit={handleCodeSearch} className="p-3 border-b border-border flex gap-1.5">
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Hybrid RAG search..."
+                      aria-label="Search repository symbols and code"
+                      className="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-surface-alt border border-border focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isSearching}
+                      className="px-2.5 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:bg-accent-hover disabled:opacity-50"
+                    >
+                      Go
+                    </button>
+                  </form>
+                  <div className="flex-1 overflow-y-auto divide-y divide-border/60">
+                    {searchResults.map((res, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() =>
+                          openFile(res.file_path, {
+                            file: res.file_path,
+                            start_line: res.start_line,
+                            end_line: res.end_line,
+                          })
+                        }
+                        className="w-full text-left p-3 hover:bg-surface-alt transition-colors"
+                      >
+                        <div className="text-xs font-mono font-medium text-accent truncate">
+                          {res.file_path}:{res.start_line}-{res.end_line}
+                        </div>
+                        <div className="text-[11px] text-text-muted mt-0.5 truncate">
+                          {res.symbol_name}
+                        </div>
+                      </button>
+                    ))}
+                    {searchResults.length === 0 && !isSearching && (
+                      <div className="p-6 text-xs text-text-muted text-center">
+                        Search functions, classes, or concepts across the repo.
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
-          )}
+                </div>
+              )}
             </section>
 
             {/* Left Resize Handle */}
@@ -866,9 +870,8 @@ export default function App() {
 
         {/* Center Code Viewer */}
         <main
-          className={`${
-            mobilePane === "code" ? "flex w-full" : "hidden lg:flex"
-          } flex-1 flex-col min-w-0 min-h-0`}
+          className={`${mobilePane === "code" ? "flex w-full" : "hidden lg:flex"
+            } flex-1 flex-col min-w-0 min-h-0`}
         >
           <CodeViewer
             tabs={openTabs}
@@ -894,9 +897,8 @@ export default function App() {
 
             <aside
               style={{ width: rightWidth }}
-              className={`${
-                mobilePane === "chat" ? "flex w-full lg:w-auto" : "hidden lg:flex"
-              } flex-col border-l border-border shrink-0 min-h-0`}
+              className={`${mobilePane === "chat" ? "flex w-full lg:w-auto" : "hidden lg:flex"
+                } flex-col border-l border-border shrink-0 min-h-0`}
             >
               <ChatPanel
                 messages={messages}
